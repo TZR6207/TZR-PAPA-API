@@ -1,28 +1,16 @@
-# TZR PAPA API
+# TZR PAPA API — Admin + Docs + Tester
 
-A small Flask API starter project for deployment on Render.
+Preserves GET `/`, `/health`, and protected `/profile`.
+Adds `/admin/login`, `/admin` (create/revoke/restore API keys), `/docs`,
+`/test`, and `/api/status`.
 
-## Endpoints
+Render settings:
+- Build: `pip install -r requirements.txt`
+- Start: `gunicorn main:app`
+- Environment: `ADMIN_PASSWORD` (strong private password), `SECRET_KEY`
+  (random secret), and optional `API_KEY` (existing master key).
 
-- `GET /` — API name and status
-- `GET /health` — health check
-- `GET /profile` — protected example endpoint
-
-## Run locally
-
-```bash
-python -m pip install -r requirements.txt
-export API_KEY="replace-with-a-long-random-secret"
-python main.py
-```
-
-Open `http://127.0.0.1:8000/`.
-
-## Deploy on Render
-
-- Build command: `pip install -r requirements.txt`
-- Start command: `gunicorn main:app`
-- Add an environment variable named `API_KEY` in Render.
-- Do not upload `.env` files or secret keys to GitHub.
-
-The `/profile` route is only an authenticated example endpoint; it does not fetch game data.
+Never commit secrets to GitHub. Use Render's Generate button for SECRET_KEY.
+Managed keys are stored in SQLite. Render free filesystems are ephemeral;
+keys may reset after restart/redeploy unless a persistent disk is attached.
+`/profile` is only an authentication test; it does not fetch game/player data.
