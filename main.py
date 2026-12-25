@@ -12,6 +12,8 @@ from flask import (
     redirect, url_for, session, flash
 )
 
+from provider import provider_status
+
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 
@@ -34,13 +36,13 @@ def db():
 def init_db():
     with db() as c:
         c.execute("""
-        CREATE TABLE IF NOT EXISTS api_keys (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            label TEXT NOT NULL,
-            key_hash TEXT NOT NULL UNIQUE,
-            created_at TEXT NOT NULL,
-            revoked INTEGER NOT NULL DEFAULT 0
-        )
+            CREATE TABLE IF NOT EXISTS api_keys (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                label TEXT NOT NULL,
+                key_hash TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0
+            )
         """)
 
 
@@ -61,6 +63,7 @@ def api_key_required(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
         supplied = request.headers.get("X-API-Key", "")
+
         valid = bool(
             ENV_API_KEY and
             secrets.compare_digest(supplied, ENV_API_KEY)
@@ -89,7 +92,7 @@ def home():
     return jsonify({
         "name": "TZR PAPA API",
         "status": "online",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "regions": REGIONS,
         "docs": "/docs",
         "health": "/health"
@@ -119,6 +122,15 @@ def regions():
     return jsonify({
         "status": "success",
         "regions": REGIONS
+    })
+
+
+@app.get("/api/provider/status")
+@api_key_required
+def provider_check():
+    return jsonify({
+        "status": "success",
+        "provider": provider_status()
     })
 
 
@@ -194,7 +206,8 @@ def admin_login():
 def admin():
     with db() as c:
         keys = c.execute(
-            "SELECT id,label,created_at,revoked FROM api_keys ORDER BY id DESC"
+            """SELECT id,label,created_at,revoked
+            FROM api_keys ORDER BY id DESC"""
         ).fetchall()
 
     return render_template("admin.html", keys=keys)
